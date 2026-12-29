@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="ASTRA: ECHOES OF EUROPA — Game eksplorasi luar angkasa 3D berbasis web menggunakan Three.js." />
+  <title>ASTRA: ECHOES OF EUROPA</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- WebGL Canvas Container -->
+  <div id="game-container" aria-label="Area permainan 3D ASTRA: Echoes of Europa"></div>
+
+  <!-- Loading / Error Overlay -->
+  <div id="loading-screen" class="overlay-screen active" role="status" aria-live="polite">
+    <div class="loading-box">
+      <div class="brand-mark">
+        <span class="pulse-dot"></span>
+        <span>PROGRAM ASTRA-02</span>
+      </div>
+      <h1 class="loading-title">ASTRA</h1>
+      <p class="loading-subtitle">ECHOES OF EUROPA</p>
+      <div class="loading-bar-wrap">
+        <div id="loading-bar" class="loading-bar"></div>
+      </div>
+      <p id="loading-status" class="loading-status">Menginisialisasi permukaan es Europa...</p>
+      <div id="error-box" class="error-box hidden" role="alert">
+        <h3>Gagal Memuat Engine 3D</h3>
+        <p id="error-message">Three.js tidak dapat dimuat dari CDN. Periksa koneksi internet Anda lalu muat ulang halaman.</p>
+        <button id="btn-retry-load" class="btn btn-primary" type="button">Muat Ulang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Menu -->
+  <div id="main-menu" class="overlay-screen hidden" role="dialog" aria-label="Menu Utama">
+    <div class="menu-panel">
+      <div class="menu-eyebrow">MISI EKSPLORASI // BULAN JUPITER</div>
+      <h1 class="game-title">ASTRA</h1>
+      <p class="game-subtitle">ECHOES OF EUROPA</p>
+      <p class="menu-tagline">Ekspedisi sebelumnya menghilang di bawah lapisan es. Temukan lima anomali dan ungkap sumber sinyal misterius.</p>
+      <div class="menu-actions">
+        <button id="btn-new-game" class="btn btn-primary" type="button">New Game</button>
+        <button id="btn-continue" class="btn btn-secondary" type="button" disabled>Continue</button>
+        <button id="btn-open-settings" class="btn btn-ghost" type="button">Settings</button>
+        <button id="btn-open-credits" class="btn btn-ghost" type="button">Credits</button>
+      </div>
+      <div class="controls-hint-bar">
+        <span><kbd>WASD</kbd> Gerak</span>
+        <span><kbd>Mouse</kbd> Kamera</span>
+        <span><kbd>Shift</kbd> Lari</span>
+        <span><kbd>Space</kbd> Lompat</span>
+        <span><kbd>E</kbd> Interaksi</span>
+        <span><kbd>ESC</kbd> Jeda</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden" aria-live="polite">
+    <!-- Top Left: Mission & Progress -->
+    <div class="hud-panel hud-mission">
+      <div class="hud-label-row">
+        <span class="status-dot"></span>
+        <span class="hud-eyebrow">MISI UTAMA: THE LOST SIGNAL</span>
+      </div>
+      <div id="mission-text" class="mission-text">Jelajahi area pendaratan dan periksa beacon pesawat.</div>
+      <div class="progress-row">
+        <span class="progress-label">Anomali</span>
+        <div class="progress-track">
+          <div id="anomaly-bar" class="progress-fill"></div>
+        </div>
+        <span id="anomaly-count" class="progress-value">0/5</span>
+      </div>
+    </div>
+
+    <!-- Top Right: Location & Quick Controls -->
+    <div class="hud-top-right">
+      <div class="hud-panel hud-location">
+        <span class="hud-eyebrow">LOKASI</span>
+        <span id="location-name" class="location-name">Situs Pendaratan</span>
+        <span id="coord-readout" class="coord-readout">00m · 00m</span>
+      </div>
+      <div class="hud-quick-btns">
+        <button id="btn-hud-mute" class="icon-btn" type="button" title="Suara" aria-label="Bisu atau aktifkan suara">🔊</button>
+        <button id="btn-hud-pause" class="icon-btn" type="button" title="Menu Jeda (ESC)" aria-label="Buka menu jeda">❚❚</button>
+      </div>
+    </div>
+
+    <!-- Center Crosshair -->
+    <div id="crosshair" class="crosshair" aria-hidden="true">
+      <span class="ch-ring"></span>
+      <span class="ch-dot"></span>
+    </div>
+
+    <!-- Scanner Progress Ring -->
+    <div id="scanner-ui" class="scanner-ui hidden" aria-hidden="true">
+      <svg viewBox="0 0 120 120" class="scanner-svg">
+        <circle cx="60" cy="60" r="50" class="scanner-bg" />
+        <circle id="scanner-arc" cx="60" cy="60" r="50" class="scanner-arc" />
+      </svg>
+      <div class="scanner-label">
+        <span id="scanner-percent">0%</span>
+        <small>MEMINDAI</small>
+      </div>
+    </div>
+
+    <!-- Contextual Interaction Prompt -->
+    <div id="interact-prompt" class="interact-prompt hidden">
+      <span id="interact-key" class="interact-key">E</span>
+      <div class="interact-meta">
+        <span id="interact-title" class="interact-title">Anomali</span>
+        <span id="interact-action" class="interact-action">Pindai Anomali</span>
+      </div>
+    </div>
+
+    <!-- Lore / Comms Toast -->
+    <div id="message-box" class="message-box hidden" role="status">
+      <div class="message-header">
+        <span id="message-tag" class="message-tag">TRANSMISI</span>
+        <button id="btn-close-message" class="msg-close" type="button" aria-label="Tutup pesan">×</button>
+      </div>
+      <h3 id="message-title" class="message-title">Log Sistem</h3>
+      <p id="message-body" class="message-body"></p>
+    </div>
+
+    <!-- Camera Look Hint (Desktop) -->
+    <div id="pointer-hint" class="pointer-hint">
+      Klik &amp; seret atau klik kanan untuk memutar kamera
+    </div>
+
+    <!-- Mobile Controls -->
+    <div id="mobile-controls" class="mobile-controls hidden" aria-label="Kontrol sentuh mobile">
+      <div id="joystick-zone" class="joystick-zone">
+        <div id="joystick-base" class="joystick-base">
+          <div id="joystick-stick" class="joystick-stick"></div>
+        </div>
+      </div>
+
+      <div id="touch-look-zone" class="touch-look-zone" aria-hidden="true"></div>
+
+      <div class="mobile-buttons">
+        <button id="btn-mobile-interact" class="touch-btn touch-interact hidden" type="button" aria-label="Interaksi">
+          <span>E</span>
+          <small>AKSI</small>
+        </button>
+        <div class="mobile-btn-row">
+          <button id="btn-mobile-sprint" class="touch-btn" type="button" aria-label="Berlari">
+            <span>»</span>
+            <small>LARI</small>
+          </button>
+          <button id="btn-mobile-jump" class="touch-btn" type="button" aria-label="Melompat">
+            <span>▲</span>
+            <small>LOMPAT</small>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Menu -->
+  <div id="pause-menu" class="overlay-screen hidden" role="dialog" aria-label="Menu Jeda">
+    <div class="modal-card">
+      <span class="hud-eyebrow">SISTEM DIJEDA</span>
+      <h2>Jeda</h2>
+      <div class="modal-actions">
+        <button id="btn-resume" class="btn btn-primary" type="button">Lanjutkan</button>
+        <button id="btn-pause-settings" class="btn btn-secondary" type="button">Settings</button>
+        <button id="btn-return-menu" class="btn btn-ghost" type="button">Menu Utama</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-menu" class="overlay-screen hidden" role="dialog" aria-label="Pengaturan">
+    <div class="modal-card">
+      <span class="hud-eyebrow">KONFIGURASI SISTEM</span>
+      <h2>Settings</h2>
+
+      <div class="setting-group">
+        <label class="setting-label">Kualitas Grafik</label>
+        <div class="segmented-control">
+          <button id="btn-quality-low" class="seg-btn" type="button" data-quality="low">Low Quality</button>
+          <button id="btn-quality-high" class="seg-btn active" type="button" data-quality="high">High Quality</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-row">
+          <label for="volume-slider" class="setting-label">Volume Audio</label>
+          <span id="volume-value" class="setting-value">70%</span>
+        </div>
+        <input id="volume-slider" type="range" min="0" max="100" value="70" class="range-input" />
+      </div>
+
+      <div class="setting-group setting-inline">
+        <label for="mute-toggle" class="setting-label">Bisu Audio (Mute)</label>
+        <input id="mute-toggle" type="checkbox" class="toggle-input" />
+      </div>
+
+      <div class="setting-group reset-wrap">
+        <button id="btn-reset-save" class="btn btn-danger" type="button">Hapus Data Simpanan</button>
+        <div id="reset-confirm" class="reset-confirm hidden">
+          <span>Yakin ingin menghapus seluruh progres?</span>
+          <div class="reset-confirm-btns">
+            <button id="btn-reset-yes" class="btn btn-danger btn-sm" type="button">Ya, Hapus</button>
+            <button id="btn-reset-no" class="btn btn-ghost btn-sm" type="button">Batal</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-close-settings" class="btn btn-primary" type="button">Simpan &amp; Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Credits Modal -->
+  <div id="credits-menu" class="overlay-screen hidden" role="dialog" aria-label="Kredit">
+    <div class="modal-card">
+      <span class="hud-eyebrow">INFORMASI PROYEK</span>
+      <h2>Credits</h2>
+      <div class="credits-list">
+        <p><strong>ASTRA: ECHOES OF EUROPA</strong></p>
+        <p>Eksplorasi Sci-Fi 3D berbasis web tanpa proses build, berjalan langsung di GitHub Pages.</p>
+        <p>Engine 3D: Three.js (r160 ES Module CDN)</p>
+        <p>Aset 3D, Tekstur &amp; Audio: 100% Prosedural (CanvasTexture &amp; Web Audio API)</p>
+        <p>Penyimpanan Progres: Browser localStorage</p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-close-credits" class="btn btn-primary" type="button">Kembali</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Complete Screen -->
+  <div id="complete-screen" class="overlay-screen hidden" role="dialog" aria-label="Misi Selesai">
+    <div class="modal-card complete-card">
+      <span class="status-pill">SINYAL TERHUBUNG</span>
+      <h2 class="complete-title">MISI SELESAI</h2>
+      <p class="complete-subtitle">THE LOST SIGNAL</p>
+      <p class="complete-body">
+        Menara sinyal memancarkan resonansi harmonik ke arah Jupiter. Dari balik lapisan es Europa, gema ekspedisi Astra-01 akhirnya terjawab: mereka tidak hilang—mereka menemukan kehidupan kuno yang tertidur di samudra bawah permukaan.
+      </p>
+      <div class="complete-stats">
+        <div class="stat-item">
+          <span class="stat-val" id="stat-anomalies">5/5</span>
+          <span class="stat-lbl">Anomali</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-val" id="stat-time">00:00</span>
+          <span class="stat-lbl">Waktu Misi</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-val">100%</span>
+          <span class="stat-lbl">Sinyal</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-complete-new" class="btn btn-primary" type="button">Main Lagi</button>
+        <button id="btn-complete-menu" class="btn btn-secondary" type="button">Menu Utama</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
