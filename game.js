@@ -52,7 +52,7 @@ const ui = {
   pointerHint: document.getElementById('pointer-hint'),
 
   mobileControls: document.getElementById('mobile-controls'),
-  joystickZone: document.getElementById('joystick-zone'),
+  ctrlJoystick: document.getElementById('ctrl-joystick'),
   joystickBase: document.getElementById('joystick-base'),
   joystickStick: document.getElementById('joystick-stick'),
   touchLookZone: document.getElementById('touch-look-zone'),
@@ -60,8 +60,41 @@ const ui = {
   btnMobileSprint: document.getElementById('btn-mobile-sprint'),
   btnMobileJump: document.getElementById('btn-mobile-jump'),
 
+  customizeOverlay: document.getElementById('customize-overlay'),
+  customizeTopbar: document.getElementById('customize-topbar'),
+  customizeModeLabel: document.getElementById('customize-mode-label'),
+  customizeDragIndicator: document.getElementById('customize-drag-indicator'),
+  dragCtrlName: document.getElementById('drag-ctrl-name'),
+  dragCtrlCoords: document.getElementById('drag-ctrl-coords'),
+  customizePanel: document.getElementById('customize-panel'),
+  btnCustomizeTogglePanel: document.getElementById('btn-customize-toggle-panel'),
+  btnCustomizeCancel: document.getElementById('btn-customize-cancel'),
+  btnCustomizeApply: document.getElementById('btn-customize-apply'),
+  czActivePreset: document.getElementById('cz-active-preset'),
+  presetConfirm: document.getElementById('preset-confirm'),
+  btnPresetYes: document.getElementById('btn-preset-yes'),
+  btnPresetNo: document.getElementById('btn-preset-no'),
+  czBtnSizeVal: document.getElementById('cz-btn-size-val'),
+  sliderBtnSize: document.getElementById('slider-btn-size'),
+  czJoySizeVal: document.getElementById('cz-joy-size-val'),
+  sliderJoySize: document.getElementById('slider-joy-size'),
+  czOpacityVal: document.getElementById('cz-opacity-val'),
+  sliderOpacity: document.getElementById('slider-opacity'),
+  czSpacingVal: document.getElementById('cz-spacing-val'),
+  sliderSpacing: document.getElementById('slider-spacing'),
+  czJoySensVal: document.getElementById('cz-joy-sens-val'),
+  sliderJoySens: document.getElementById('slider-joy-sens'),
+  czCamSensVal: document.getElementById('cz-cam-sens-val'),
+  sliderCamSens: document.getElementById('slider-cam-sens'),
+  btnCzEditPos: document.getElementById('btn-cz-edit-pos'),
+  btnCzPreview: document.getElementById('btn-cz-preview'),
+  btnCzReset: document.getElementById('btn-cz-reset'),
+  btnCzSave: document.getElementById('btn-cz-save'),
+  btnOpenCustomize: document.getElementById('btn-open-customize'),
+
   pauseMenu: document.getElementById('pause-menu'),
   btnResume: document.getElementById('btn-resume'),
+  btnPauseCustomize: document.getElementById('btn-pause-customize'),
   btnPauseSettings: document.getElementById('btn-pause-settings'),
   btnReturnMenu: document.getElementById('btn-return-menu'),
 
@@ -433,6 +466,95 @@ class SoundEngine {
 // ---------------------------------------------------------------------------
 // Save System (localStorage)
 // ---------------------------------------------------------------------------
+const CONTROL_LABELS = {
+  joystick: 'Joystick',
+  interact: 'Aksi (E)',
+  jump: 'Lompat',
+  sprint: 'Lari',
+};
+
+const CONTROL_PRESETS = {
+  default: {
+    joystickSize: 108,
+    sizes: { interact: 58, jump: 50, sprint: 50 },
+    opacity: 85,
+    spacing: 14,
+    joystickSensitivity: 1.0,
+    cameraSensitivity: 1.0,
+    positions: {
+      portrait: {
+        joystick: { x: 0.19, y: 0.84 },
+        interact: { x: 0.86, y: 0.72 },
+        jump: { x: 0.86, y: 0.86 },
+        sprint: { x: 0.68, y: 0.86 },
+      },
+      landscape: {
+        joystick: { x: 0.13, y: 0.74 },
+        interact: { x: 0.89, y: 0.56 },
+        jump: { x: 0.89, y: 0.80 },
+        sprint: { x: 0.78, y: 0.80 },
+      },
+    },
+  },
+  compact: {
+    joystickSize: 96,
+    sizes: { interact: 54, jump: 46, sprint: 46 },
+    opacity: 75,
+    spacing: 10,
+    joystickSensitivity: 1.1,
+    cameraSensitivity: 1.05,
+    positions: {
+      portrait: {
+        joystick: { x: 0.17, y: 0.87 },
+        interact: { x: 0.88, y: 0.76 },
+        jump: { x: 0.88, y: 0.88 },
+        sprint: { x: 0.72, y: 0.88 },
+      },
+      landscape: {
+        joystick: { x: 0.11, y: 0.78 },
+        interact: { x: 0.91, y: 0.60 },
+        jump: { x: 0.91, y: 0.82 },
+        sprint: { x: 0.82, y: 0.82 },
+      },
+    },
+  },
+  comfortable: {
+    joystickSize: 115,
+    sizes: { interact: 62, jump: 54, sprint: 54 },
+    opacity: 92,
+    spacing: 20,
+    joystickSensitivity: 0.95,
+    cameraSensitivity: 0.95,
+    positions: {
+      portrait: {
+        joystick: { x: 0.21, y: 0.82 },
+        interact: { x: 0.84, y: 0.68 },
+        jump: { x: 0.84, y: 0.84 },
+        sprint: { x: 0.64, y: 0.84 },
+      },
+      landscape: {
+        joystick: { x: 0.14, y: 0.72 },
+        interact: { x: 0.88, y: 0.52 },
+        jump: { x: 0.88, y: 0.79 },
+        sprint: { x: 0.75, y: 0.79 },
+      },
+    },
+  },
+};
+
+function cloneObj(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function defaultControlsConfig() {
+  return {
+    preset: 'default',
+    hasCustom: false,
+    customSnapshot: null,
+    ...cloneObj(CONTROL_PRESETS.default),
+  };
+}
+
 const DEFAULT_SAVE = () => ({
   hasStarted: false,
   scannedAnomalies: [],
@@ -450,7 +572,28 @@ const DEFAULT_SAVE = () => ({
     volume: 70,
     muted: false,
   },
+  controls: defaultControlsConfig(),
 });
+
+function mergeControls(saved) {
+  const def = defaultControlsConfig();
+  if (!saved || typeof saved !== 'object') return def;
+  return {
+    ...def,
+    ...saved,
+    sizes: { ...def.sizes, ...(saved.sizes || {}) },
+    positions: {
+      portrait: {
+        ...def.positions.portrait,
+        ...((saved.positions && saved.positions.portrait) || {}),
+      },
+      landscape: {
+        ...def.positions.landscape,
+        ...((saved.positions && saved.positions.landscape) || {}),
+      },
+    },
+  };
+}
 
 function loadSave() {
   try {
@@ -467,6 +610,7 @@ function loadSave() {
         ...def.settings,
         ...(parsed.settings || {}),
       },
+      controls: mergeControls(parsed.controls),
     };
   } catch {
     return DEFAULT_SAVE();
@@ -2115,6 +2259,255 @@ async function initGame() {
   ui.btnResume.addEventListener('click', resumeGame);
   ui.btnReturnMenu.addEventListener('click', returnToMainMenu);
 
+  // -------------------------------------------------------------------------
+  // Customizable Mobile Controls Controller (Live Preview, Presets, Drag&Drop)
+  // -------------------------------------------------------------------------
+  let customizeMode = false;
+  let customizeOrigin = 'settings'; // 'menu' | 'pause' | 'settings'
+  let customizeSnapshot = null;
+  let selectedTarget = 'interact';
+  let pendingPreset = null;
+  let draggingCtrl = null;
+  let dragPointerId = null;
+  let dragOffset = { x: 0, y: 0 };
+
+  const ctrlElements = {
+    joystick: ui.ctrlJoystick,
+    interact: ui.btnMobileInteract,
+    jump: ui.btnMobileJump,
+    sprint: ui.btnMobileSprint,
+  };
+
+  function getOrientationKey() {
+    return window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+  }
+
+  function getControlRadius(key, cfg = saveData.controls) {
+    if (key === 'joystick') return (cfg.joystickSize + 28) / 2;
+    return (cfg.sizes[key] || 52) / 2;
+  }
+
+  function clampControlCenter(key, cx, cy, cfg = saveData.controls) {
+    const pad = 12;
+    const topSafe = 64;
+    const r = getControlRadius(key, cfg);
+    return {
+      x: clamp(cx, r + pad, window.innerWidth - r - pad),
+      y: clamp(cy, r + topSafe, window.innerHeight - r - pad),
+    };
+  }
+
+  function separateFromOthers(key, cx, cy, cfg = saveData.controls) {
+    const orient = getOrientationKey();
+    const myR = getControlRadius(key, cfg);
+    let x = cx;
+    let y = cy;
+    const gap = Math.max(8, cfg.spacing * 0.65);
+
+    for (const otherKey of Object.keys(ctrlElements)) {
+      if (otherKey === key) continue;
+      const op = cfg.positions[orient][otherKey];
+      const ox = op.x * window.innerWidth;
+      const oy = op.y * window.innerHeight;
+      const minDist = myR + getControlRadius(otherKey, cfg) + gap;
+      const dx = x - ox;
+      const dy = y - oy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < minDist) {
+        if (dist < 0.01) {
+          x += minDist;
+        } else {
+          x = ox + (dx / dist) * minDist;
+          y = oy + (dy / dist) * minDist;
+        }
+      }
+    }
+    return clampControlCenter(key, x, y, cfg);
+  }
+
+  function applyControlLayout() {
+    const cfg = saveData.controls;
+    const orient = getOrientationKey();
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--ctrl-joy-size', `${cfg.joystickSize}px`);
+    rootStyle.setProperty('--ctrl-opacity', String(cfg.opacity / 100));
+
+    // Apply individual button sizes & proportional icon sizing
+    Object.entries(ctrlElements).forEach(([key, el]) => {
+      if (!el) return;
+      if (key !== 'joystick') {
+        const sz = cfg.sizes[key] || 52;
+        el.style.width = `${sz}px`;
+        el.style.height = `${sz}px`;
+        const iconEl = el.querySelector('.ctrl-icon');
+        if (iconEl) iconEl.style.fontSize = `${Math.round(clamp(sz * 0.38, 18, 28))}px`;
+      }
+      const pos = cfg.positions[orient][key] || CONTROL_PRESETS.default.positions[orient][key];
+      const clamped = clampControlCenter(key, pos.x * window.innerWidth, pos.y * window.innerHeight, cfg);
+      el.style.left = `${clamped.x}px`;
+      el.style.top = `${clamped.y}px`;
+    });
+
+    // Update Customize UI values
+    const presetName = cfg.preset.charAt(0).toUpperCase() + cfg.preset.slice(1);
+    ui.czActivePreset.textContent = presetName;
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.preset === cfg.preset);
+    });
+    document.querySelectorAll('.target-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.target === selectedTarget);
+    });
+    Object.entries(ctrlElements).forEach(([k, el]) => {
+      el.classList.toggle('selected-ctrl', customizeMode && k === selectedTarget);
+    });
+
+    const selSize = cfg.sizes[selectedTarget] || 56;
+    ui.sliderBtnSize.value = String(selSize);
+    ui.czBtnSizeVal.textContent = `${selSize}px`;
+    ui.sliderJoySize.value = String(cfg.joystickSize);
+    ui.czJoySizeVal.textContent = `${cfg.joystickSize}px`;
+    ui.sliderOpacity.value = String(cfg.opacity);
+    ui.czOpacityVal.textContent = `${cfg.opacity}%`;
+    ui.sliderSpacing.value = String(cfg.spacing);
+    ui.czSpacingVal.textContent = `${cfg.spacing}px`;
+    ui.sliderJoySens.value = String(Math.round(cfg.joystickSensitivity * 100));
+    ui.czJoySensVal.textContent = `${cfg.joystickSensitivity.toFixed(2)}x`;
+    ui.sliderCamSens.value = String(Math.round(cfg.cameraSensitivity * 100));
+    ui.czCamSensVal.textContent = `${cfg.cameraSensitivity.toFixed(2)}x`;
+  }
+
+  function applySpacingToButtons() {
+    // Adjust Sprint/Interact relative spacing around Jump in current orientation
+    const cfg = saveData.controls;
+    const orient = getOrientationKey();
+    const jumpPos = cfg.positions[orient].jump;
+    const jumpPxX = jumpPos.x * window.innerWidth;
+    const jumpPxY = jumpPos.y * window.innerHeight;
+    const gap = cfg.spacing;
+
+    const interactDistY = (cfg.sizes.jump + cfg.sizes.interact) / 2 + gap;
+    const sprintDistX = (cfg.sizes.jump + cfg.sizes.sprint) / 2 + gap;
+
+    const iClamped = clampControlCenter('interact', jumpPxX, jumpPxY - interactDistY, cfg);
+    const sClamped = clampControlCenter('sprint', jumpPxX - sprintDistX, jumpPxY, cfg);
+
+    cfg.positions[orient].interact = {
+      x: iClamped.x / window.innerWidth,
+      y: iClamped.y / window.innerHeight,
+    };
+    cfg.positions[orient].sprint = {
+      x: sClamped.x / window.innerWidth,
+      y: sClamped.y / window.innerHeight,
+    };
+  }
+
+  function markAsCustom() {
+    saveData.controls.preset = 'custom';
+    saveData.controls.hasCustom = true;
+    saveData.controls.customSnapshot = {
+      joystickSize: saveData.controls.joystickSize,
+      sizes: cloneObj(saveData.controls.sizes),
+      opacity: saveData.controls.opacity,
+      spacing: saveData.controls.spacing,
+      joystickSensitivity: saveData.controls.joystickSensitivity,
+      cameraSensitivity: saveData.controls.cameraSensitivity,
+      positions: cloneObj(saveData.controls.positions),
+    };
+  }
+
+  function applyPreset(presetKey) {
+    if (presetKey === 'custom') {
+      if (saveData.controls.customSnapshot) {
+        const snap = cloneObj(saveData.controls.customSnapshot);
+        saveData.controls = {
+          ...saveData.controls,
+          ...snap,
+          preset: 'custom',
+          hasCustom: true,
+        };
+      } else {
+        markAsCustom();
+      }
+      applyControlLayout();
+      return;
+    }
+
+    const p = CONTROL_PRESETS[presetKey];
+    if (!p) return;
+    saveData.controls.preset = presetKey;
+    saveData.controls.joystickSize = p.joystickSize;
+    saveData.controls.sizes = cloneObj(p.sizes);
+    saveData.controls.opacity = p.opacity;
+    saveData.controls.spacing = p.spacing;
+    saveData.controls.joystickSensitivity = p.joystickSensitivity;
+    saveData.controls.cameraSensitivity = p.cameraSensitivity;
+    saveData.controls.positions = cloneObj(p.positions);
+    applyControlLayout();
+  }
+
+  function clearActiveInputs() {
+    joystickId = null;
+    joystickVec.x = 0;
+    joystickVec.y = 0;
+    ui.joystickStick.style.transform = 'translate(0, 0)';
+    touchLookId = null;
+    pointerDragging = false;
+    Object.keys(keys).forEach((k) => { keys[k] = false; });
+  }
+
+  function openCustomizeControls(origin) {
+    customizeOrigin = origin;
+    customizeSnapshot = cloneObj(saveData.controls);
+    customizeMode = true;
+    clearActiveInputs();
+
+    ui.settingsMenu.classList.add('hidden');
+    ui.pauseMenu.classList.add('hidden');
+    ui.customizeOverlay.classList.remove('hidden');
+    ui.customizePanel.classList.remove('hidden');
+    ui.btnCustomizeTogglePanel.textContent = 'Sembunyikan Panel';
+    ui.presetConfirm.classList.add('hidden');
+    document.body.classList.add('customize-active');
+
+    // Ensure mobile controls layer is visible during live preview even on desktop
+    ui.hud.classList.remove('hidden');
+    ui.mobileControls.classList.remove('hidden');
+    applyControlLayout();
+  }
+
+  function closeCustomizeControls(applyChanges) {
+    if (!applyChanges && customizeSnapshot) {
+      saveData.controls = cloneObj(customizeSnapshot);
+    } else if (applyChanges) {
+      persistSave(saveData);
+    }
+    customizeMode = false;
+    draggingCtrl = null;
+    dragPointerId = null;
+    ui.customizeDragIndicator.classList.add('hidden');
+    ui.customizeOverlay.classList.add('hidden');
+    ui.presetConfirm.classList.add('hidden');
+    document.body.classList.remove('customize-active');
+
+    // Restore visibility depending on device & active mode
+    if (!IS_MOBILE) {
+      ui.mobileControls.classList.add('hidden');
+    }
+    if (mode === 'playing' && !activeInteractable && !scanningTarget) {
+      ui.btnMobileInteract.classList.add('hidden');
+    }
+    if (customizeOrigin === 'menu') {
+      ui.hud.classList.add('hidden');
+      ui.settingsMenu.classList.remove('hidden');
+    } else if (customizeOrigin === 'pause') {
+      ui.pauseMenu.classList.remove('hidden');
+    } else if (customizeOrigin === 'settings') {
+      ui.settingsMenu.classList.remove('hidden');
+    }
+    applyControlLayout();
+  }
+
+  // Settings & Pause Buttons
   ui.btnOpenSettings.addEventListener('click', () => {
     previousOverlayOrigin = 'menu';
     ui.settingsMenu.classList.remove('hidden');
@@ -2124,11 +2517,176 @@ async function initGame() {
     ui.pauseMenu.classList.add('hidden');
     ui.settingsMenu.classList.remove('hidden');
   });
+  ui.btnPauseCustomize.addEventListener('click', () => openCustomizeControls('pause'));
+  ui.btnOpenCustomize.addEventListener('click', () => openCustomizeControls('settings'));
   ui.btnCloseSettings.addEventListener('click', () => {
     ui.settingsMenu.classList.add('hidden');
     ui.resetConfirm.classList.add('hidden');
     persistSave(saveData);
     if (previousOverlayOrigin === 'pause') ui.pauseMenu.classList.remove('hidden');
+  });
+
+  // Customize Controls Overlay Buttons
+  ui.btnCustomizeApply.addEventListener('click', () => closeCustomizeControls(true));
+  ui.btnCzSave.addEventListener('click', () => {
+    persistSave(saveData);
+    showMessage('KONTROL DISIMPAN', 'Tata Letak Tersimpan', 'Seluruh posisi, ukuran, transparansi, dan sensitivitas kontrol telah disimpan.', 3500);
+    closeCustomizeControls(true);
+  });
+  ui.btnCustomizeCancel.addEventListener('click', () => closeCustomizeControls(false));
+
+  ui.btnCustomizeTogglePanel.addEventListener('click', () => {
+    const hidden = ui.customizePanel.classList.toggle('hidden');
+    ui.btnCustomizeTogglePanel.textContent = hidden ? 'Tampilkan Panel' : 'Sembunyikan Panel';
+    ui.customizeModeLabel.textContent = hidden
+      ? 'Mode Drag & Drop Aktif — Tahan & seret tombol'
+      : 'Mode Edit Posisi — Tahan & seret kontrol';
+  });
+
+  ui.btnCzEditPos.addEventListener('click', () => {
+    ui.customizePanel.classList.add('hidden');
+    ui.btnCustomizeTogglePanel.textContent = 'Tampilkan Panel';
+    ui.customizeModeLabel.textContent = 'Mode Drag & Drop Aktif — Tahan & seret tombol';
+  });
+
+  ui.btnCzPreview.addEventListener('click', () => {
+    ui.customizePanel.classList.add('hidden');
+    ui.btnCustomizeTogglePanel.textContent = 'Tampilkan Panel';
+    ui.customizeModeLabel.textContent = 'Preview Kontrol — Ketuk Tampilkan Panel untuk ubah';
+  });
+
+  ui.btnCzReset.addEventListener('click', () => {
+    saveData.controls = defaultControlsConfig();
+    applyControlLayout();
+    persistSave(saveData);
+  });
+
+  // Preset Buttons with Custom Overwrite Protection
+  document.querySelectorAll('.preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetPreset = btn.dataset.preset;
+      if (targetPreset === saveData.controls.preset) return;
+      if (saveData.controls.hasCustom && saveData.controls.preset === 'custom' && targetPreset !== 'custom') {
+        pendingPreset = targetPreset;
+        ui.presetConfirm.classList.remove('hidden');
+        return;
+      }
+      applyPreset(targetPreset);
+    });
+  });
+
+  ui.btnPresetYes.addEventListener('click', () => {
+    ui.presetConfirm.classList.add('hidden');
+    if (pendingPreset) {
+      applyPreset(pendingPreset);
+      pendingPreset = null;
+    }
+  });
+  ui.btnPresetNo.addEventListener('click', () => {
+    ui.presetConfirm.classList.add('hidden');
+    pendingPreset = null;
+  });
+
+  // Individual Button Target Selector
+  document.querySelectorAll('.target-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedTarget = btn.dataset.target;
+      applyControlLayout();
+    });
+  });
+
+  // Sliders (Live Preview)
+  ui.sliderBtnSize.addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    saveData.controls.sizes[selectedTarget] = val;
+    markAsCustom();
+    applyControlLayout();
+  });
+
+  ui.sliderJoySize.addEventListener('input', (e) => {
+    saveData.controls.joystickSize = Number(e.target.value);
+    markAsCustom();
+    applyControlLayout();
+  });
+
+  ui.sliderOpacity.addEventListener('input', (e) => {
+    saveData.controls.opacity = Number(e.target.value);
+    markAsCustom();
+    applyControlLayout();
+  });
+
+  ui.sliderSpacing.addEventListener('input', (e) => {
+    saveData.controls.spacing = Number(e.target.value);
+    applySpacingToButtons();
+    markAsCustom();
+    applyControlLayout();
+  });
+
+  ui.sliderJoySens.addEventListener('input', (e) => {
+    saveData.controls.joystickSensitivity = Number(e.target.value) / 100;
+    markAsCustom();
+    applyControlLayout();
+  });
+
+  ui.sliderCamSens.addEventListener('input', (e) => {
+    saveData.controls.cameraSensitivity = Number(e.target.value) / 100;
+    markAsCustom();
+    applyControlLayout();
+  });
+
+  // Drag & Drop via Pointer Events (works for mouse & touch in Customize Mode only)
+  Object.entries(ctrlElements).forEach(([key, el]) => {
+    el.addEventListener('pointerdown', (e) => {
+      if (!customizeMode) return;
+      e.preventDefault();
+      e.stopPropagation();
+      draggingCtrl = key;
+      dragPointerId = e.pointerId;
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      el.classList.add('dragging');
+
+      const rect = el.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      dragOffset.x = centerX - e.clientX;
+      dragOffset.y = centerY - e.clientY;
+
+      if (key !== 'joystick') {
+        selectedTarget = key;
+      }
+      ui.dragCtrlName.textContent = CONTROL_LABELS[key] || key;
+      ui.customizeDragIndicator.classList.remove('hidden');
+      applyControlLayout();
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!customizeMode || draggingCtrl !== key || e.pointerId !== dragPointerId) return;
+      e.preventDefault();
+      const targetX = e.clientX + dragOffset.x;
+      const targetY = e.clientY + dragOffset.y;
+      const pos = separateFromOthers(key, targetX, targetY, saveData.controls);
+      const orient = getOrientationKey();
+      saveData.controls.positions[orient][key] = {
+        x: pos.x / window.innerWidth,
+        y: pos.y / window.innerHeight,
+      };
+      el.style.left = `${pos.x}px`;
+      el.style.top = `${pos.y}px`;
+      ui.dragCtrlCoords.textContent = `${Math.round((pos.x / window.innerWidth) * 100)}% · ${Math.round((pos.y / window.innerHeight) * 100)}%`;
+      markAsCustom();
+    });
+
+    function finishDrag(e) {
+      if (draggingCtrl !== key || e.pointerId !== dragPointerId) return;
+      el.classList.remove('dragging');
+      try { el.releasePointerCapture(e.pointerId); } catch {}
+      draggingCtrl = null;
+      dragPointerId = null;
+      ui.customizeDragIndicator.classList.add('hidden');
+      applyControlLayout();
+    }
+    el.addEventListener('pointerup', finishDrag);
+    el.addEventListener('pointercancel', finishDrag);
   });
 
   ui.btnOpenCredits.addEventListener('click', () => ui.creditsMenu.classList.remove('hidden'));
@@ -2175,8 +2733,10 @@ async function initGame() {
   ui.btnResetNo.addEventListener('click', () => ui.resetConfirm.classList.add('hidden'));
   ui.btnResetYes.addEventListener('click', () => {
     const keepSettings = { ...saveData.settings };
+    const keepControls = cloneObj(saveData.controls);
     saveData = DEFAULT_SAVE();
     saveData.settings = keepSettings;
+    saveData.controls = keepControls;
     persistSave(saveData);
     ui.resetConfirm.classList.add('hidden');
     ui.btnContinue.disabled = true;
@@ -2185,9 +2745,13 @@ async function initGame() {
   });
 
   // -------------------------------------------------------------------------
-  // Desktop & Mobile Input Events
+  // Desktop & Mobile Input Events (Hardened Multi-Touch Pointer Events)
   // -------------------------------------------------------------------------
   window.addEventListener('keydown', (e) => {
+    if (customizeMode) {
+      if (e.key === 'Escape') closeCustomizeControls(false);
+      return;
+    }
     const k = e.key.toLowerCase();
     keys[k] = true;
     if (e.code === 'Space' && mode === 'playing') {
@@ -2218,8 +2782,8 @@ async function initGame() {
   });
 
   // Mouse camera drag (works reliably everywhere, including iframes)
-  renderer.domElement.addEventListener('mousedown', (e) => {
-    if (mode !== 'playing') return;
+  renderer.domElement.addEventListener('mousedown', () => {
+    if (mode !== 'playing' || customizeMode) return;
     sound.unlock();
     pointerDragging = true;
   });
@@ -2227,10 +2791,11 @@ async function initGame() {
     pointerDragging = false;
   });
   window.addEventListener('mousemove', (e) => {
-    if (mode !== 'playing') return;
+    if (mode !== 'playing' || customizeMode) return;
     if (pointerLockActive || pointerDragging) {
-      camYaw -= e.movementX * 0.0042;
-      camPitch = clamp(camPitch + e.movementY * 0.0036, -0.18, 1.05);
+      const sens = saveData.controls.cameraSensitivity || 1.0;
+      camYaw -= e.movementX * 0.0042 * sens;
+      camPitch = clamp(camPitch + e.movementY * 0.0036 * sens, -0.18, 1.05);
     }
   });
   renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -2238,109 +2803,122 @@ async function initGame() {
     pointerLockActive = document.pointerLockElement === renderer.domElement;
   });
 
-  // Mobile Virtual Joystick
-  ui.joystickZone.addEventListener('touchstart', (e) => {
+  // Mobile Virtual Joystick (Pointer Events for clean multi-touch & zero stuck inputs)
+  ui.ctrlJoystick.addEventListener('pointerdown', (e) => {
+    if (customizeMode || mode !== 'playing') return;
     e.preventDefault();
+    e.stopPropagation();
     sound.unlock();
     if (joystickId !== null) return;
-    const t = e.changedTouches[0];
-    joystickId = t.identifier;
+    joystickId = e.pointerId;
+    try { ui.ctrlJoystick.setPointerCapture(e.pointerId); } catch {}
     const rect = ui.joystickBase.getBoundingClientRect();
     joystickOrigin.x = rect.left + rect.width / 2;
     joystickOrigin.y = rect.top + rect.height / 2;
-  }, { passive: false });
+  });
 
-  ui.joystickZone.addEventListener('touchmove', (e) => {
+  ui.ctrlJoystick.addEventListener('pointermove', (e) => {
+    if (customizeMode || e.pointerId !== joystickId) return;
     e.preventDefault();
-    for (const t of e.changedTouches) {
-      if (t.identifier === joystickId) {
-        const dx = t.clientX - joystickOrigin.x;
-        const dy = t.clientY - joystickOrigin.y;
-        const maxR = 42;
-        const dist = Math.hypot(dx, dy);
-        const clamped = Math.min(dist, maxR);
-        const ang = Math.atan2(dy, dx);
-        const ox = Math.cos(ang) * clamped;
-        const oy = Math.sin(ang) * clamped;
-        ui.joystickStick.style.transform = `translate(${ox}px, ${oy}px)`;
-        joystickVec.x = ox / maxR;
-        joystickVec.y = oy / maxR;
-      }
-    }
-  }, { passive: false });
+    const dx = e.clientX - joystickOrigin.x;
+    const dy = e.clientY - joystickOrigin.y;
+    const maxR = Math.max(30, saveData.controls.joystickSize * 0.4);
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(dist, maxR);
+    const ang = Math.atan2(dy, dx);
+    const ox = Math.cos(ang) * clamped;
+    const oy = Math.sin(ang) * clamped;
+    ui.joystickStick.style.transform = `translate(${ox}px, ${oy}px)`;
+    const sens = saveData.controls.joystickSensitivity || 1.0;
+    joystickVec.x = clamp((ox / maxR) * sens, -1, 1);
+    joystickVec.y = clamp((oy / maxR) * sens, -1, 1);
+  });
 
   function resetJoystick(e) {
-    for (const t of e.changedTouches) {
-      if (t.identifier === joystickId) {
-        joystickId = null;
-        joystickVec.x = 0;
-        joystickVec.y = 0;
-        ui.joystickStick.style.transform = 'translate(0, 0)';
-      }
-    }
+    if (e.pointerId !== joystickId) return;
+    try { ui.ctrlJoystick.releasePointerCapture(e.pointerId); } catch {}
+    joystickId = null;
+    joystickVec.x = 0;
+    joystickVec.y = 0;
+    ui.joystickStick.style.transform = 'translate(0, 0)';
   }
-  ui.joystickZone.addEventListener('touchend', resetJoystick);
-  ui.joystickZone.addEventListener('touchcancel', resetJoystick);
+  ui.ctrlJoystick.addEventListener('pointerup', resetJoystick);
+  ui.ctrlJoystick.addEventListener('pointercancel', resetJoystick);
 
-  // Mobile Touch Look Area
-  ui.touchLookZone.addEventListener('touchstart', (e) => {
+  // Mobile Touch Look Area (Pointer Events, independent from joystick)
+  ui.touchLookZone.addEventListener('pointerdown', (e) => {
+    if (customizeMode || mode !== 'playing') return;
     sound.unlock();
     if (touchLookId !== null) return;
-    const t = e.changedTouches[0];
-    touchLookId = t.identifier;
-    touchLookLast.x = t.clientX;
-    touchLookLast.y = t.clientY;
+    touchLookId = e.pointerId;
+    try { ui.touchLookZone.setPointerCapture(e.pointerId); } catch {}
+    touchLookLast.x = e.clientX;
+    touchLookLast.y = e.clientY;
   });
-  ui.touchLookZone.addEventListener('touchmove', (e) => {
-    if (mode !== 'playing') return;
+  ui.touchLookZone.addEventListener('pointermove', (e) => {
+    if (customizeMode || mode !== 'playing' || e.pointerId !== touchLookId) return;
     e.preventDefault();
-    for (const t of e.changedTouches) {
-      if (t.identifier === touchLookId) {
-        const dx = t.clientX - touchLookLast.x;
-        const dy = t.clientY - touchLookLast.y;
-        touchLookLast.x = t.clientX;
-        touchLookLast.y = t.clientY;
-        camYaw -= dx * 0.0065;
-        camPitch = clamp(camPitch + dy * 0.0055, -0.18, 1.05);
-      }
-    }
-  }, { passive: false });
+    const dx = e.clientX - touchLookLast.x;
+    const dy = e.clientY - touchLookLast.y;
+    touchLookLast.x = e.clientX;
+    touchLookLast.y = e.clientY;
+    const sens = saveData.controls.cameraSensitivity || 1.0;
+    camYaw -= dx * 0.0065 * sens;
+    camPitch = clamp(camPitch + dy * 0.0055 * sens, -0.18, 1.05);
+  });
   function endTouchLook(e) {
-    for (const t of e.changedTouches) {
-      if (t.identifier === touchLookId) touchLookId = null;
-    }
+    if (e.pointerId !== touchLookId) return;
+    try { ui.touchLookZone.releasePointerCapture(e.pointerId); } catch {}
+    touchLookId = null;
   }
-  ui.touchLookZone.addEventListener('touchend', endTouchLook);
-  ui.touchLookZone.addEventListener('touchcancel', endTouchLook);
+  ui.touchLookZone.addEventListener('pointerup', endTouchLook);
+  ui.touchLookZone.addEventListener('pointercancel', endTouchLook);
 
-  // Mobile Buttons
-  ui.btnMobileInteract.addEventListener('touchstart', (e) => {
+  // Mobile Action Buttons (Pointer Events, guarded against Customize Mode)
+  ui.btnMobileInteract.addEventListener('pointerdown', (e) => {
+    if (customizeMode || mode !== 'playing') return;
     e.preventDefault();
+    e.stopPropagation();
+    ui.btnMobileInteract.classList.add('active');
     triggerInteract();
-  }, { passive: false });
-  ui.btnMobileInteract.addEventListener('click', triggerInteract);
+  });
+  ui.btnMobileInteract.addEventListener('pointerup', () => ui.btnMobileInteract.classList.remove('active'));
+  ui.btnMobileInteract.addEventListener('pointercancel', () => ui.btnMobileInteract.classList.remove('active'));
 
-  ui.btnMobileJump.addEventListener('touchstart', (e) => {
+  ui.btnMobileJump.addEventListener('pointerdown', (e) => {
+    if (customizeMode || mode !== 'playing') return;
     e.preventDefault();
+    e.stopPropagation();
     sound.unlock();
-    if (isGrounded && mode === 'playing') {
+    ui.btnMobileJump.classList.add('active');
+    if (isGrounded) {
       playerVel.y = 7.4;
       isGrounded = false;
     }
-  }, { passive: false });
+  });
+  ui.btnMobileJump.addEventListener('pointerup', () => ui.btnMobileJump.classList.remove('active'));
+  ui.btnMobileJump.addEventListener('pointercancel', () => ui.btnMobileJump.classList.remove('active'));
 
-  ui.btnMobileSprint.addEventListener('touchstart', (e) => {
+  ui.btnMobileSprint.addEventListener('pointerdown', (e) => {
+    if (customizeMode || mode !== 'playing') return;
     e.preventDefault();
+    e.stopPropagation();
     mobileSprint = !mobileSprint;
     ui.btnMobileSprint.classList.toggle('active', mobileSprint);
-  }, { passive: false });
+  });
 
-  // Window Resize
-  window.addEventListener('resize', () => {
+  // Safety cleanup when tab loses focus
+  window.addEventListener('blur', clearActiveInputs);
+
+  // Window Resize & Orientation Change
+  function handleViewportChange() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+    applyControlLayout();
+  }
+  window.addEventListener('resize', handleViewportChange);
+  window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 120));
 
   // -------------------------------------------------------------------------
   // Main Loop
@@ -2637,6 +3215,7 @@ async function initGame() {
   // Initial Setup & Launch
   // -------------------------------------------------------------------------
   applyQuality(saveData.settings.quality);
+  applyControlLayout();
   syncMuteIcon();
   updateWorldVisualState();
   updateMissionUI();

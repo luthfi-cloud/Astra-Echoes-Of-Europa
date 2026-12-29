@@ -62,7 +62,7 @@
     <div class="hud-panel hud-mission">
       <div class="hud-label-row">
         <span class="status-dot"></span>
-        <span class="hud-eyebrow">MISI UTAMA: THE LOST SIGNAL</span>
+        <span class="hud-eyebrow">MISI: THE LOST SIGNAL</span>
       </div>
       <div id="mission-text" class="mission-text">Jelajahi area pendaratan dan periksa beacon pesawat.</div>
       <div class="progress-row">
@@ -129,31 +129,148 @@
       Klik &amp; seret atau klik kanan untuk memutar kamera
     </div>
 
-    <!-- Mobile Controls -->
+    <!-- Mobile Controls (Customizable via Drag & Drop + Sliders) -->
     <div id="mobile-controls" class="mobile-controls hidden" aria-label="Kontrol sentuh mobile">
-      <div id="joystick-zone" class="joystick-zone">
+      <div id="touch-look-zone" class="touch-look-zone" aria-hidden="true"></div>
+
+      <!-- Virtual Joystick -->
+      <div id="ctrl-joystick" class="ctrl-item ctrl-joystick" data-control="joystick" role="application" aria-label="Joystick pergerakan">
         <div id="joystick-base" class="joystick-base">
           <div id="joystick-stick" class="joystick-stick"></div>
         </div>
+        <span class="ctrl-drag-badge">JOY</span>
       </div>
 
-      <div id="touch-look-zone" class="touch-look-zone" aria-hidden="true"></div>
+      <!-- Primary Action: Interact -->
+      <button id="btn-mobile-interact" class="ctrl-item touch-btn touch-primary touch-interact hidden" data-control="interact" type="button" aria-label="Interaksi">
+        <span class="ctrl-icon">E</span>
+        <small>AKSI</small>
+        <span class="ctrl-drag-badge">AKSI</span>
+      </button>
 
-      <div class="mobile-buttons">
-        <button id="btn-mobile-interact" class="touch-btn touch-interact hidden" type="button" aria-label="Interaksi">
-          <span>E</span>
-          <small>AKSI</small>
-        </button>
-        <div class="mobile-btn-row">
-          <button id="btn-mobile-sprint" class="touch-btn" type="button" aria-label="Berlari">
-            <span>»</span>
-            <small>LARI</small>
-          </button>
-          <button id="btn-mobile-jump" class="touch-btn" type="button" aria-label="Melompat">
-            <span>▲</span>
-            <small>LOMPAT</small>
-          </button>
+      <!-- Secondary Action: Sprint -->
+      <button id="btn-mobile-sprint" class="ctrl-item touch-btn touch-secondary" data-control="sprint" type="button" aria-label="Berlari">
+        <span class="ctrl-icon">»</span>
+        <small>LARI</small>
+        <span class="ctrl-drag-badge">LARI</span>
+      </button>
+
+      <!-- Secondary Action: Jump -->
+      <button id="btn-mobile-jump" class="ctrl-item touch-btn touch-secondary" data-control="jump" type="button" aria-label="Melompat">
+        <span class="ctrl-icon">▲</span>
+        <small>LOMPAT</small>
+        <span class="ctrl-drag-badge">LOMPAT</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Customize Controls Overlay (Live Preview + Drag & Drop Mode) -->
+  <div id="customize-overlay" class="customize-overlay hidden" role="dialog" aria-label="Customize Controls">
+    <!-- Top Floating Bar -->
+    <div id="customize-topbar" class="customize-topbar">
+      <div class="customize-head">
+        <span class="hud-eyebrow">CUSTOMIZE CONTROLS</span>
+        <span id="customize-mode-label" class="customize-mode-label">Mode Edit Posisi — Tahan &amp; seret kontrol</span>
+      </div>
+      <div id="customize-drag-indicator" class="customize-drag-indicator hidden">
+        <span id="drag-ctrl-name">Tombol</span>
+        <span id="drag-ctrl-coords">0% · 0%</span>
+      </div>
+      <div class="customize-top-actions">
+        <button id="btn-customize-toggle-panel" class="btn btn-ghost btn-sm" type="button">Sembunyikan Panel</button>
+        <button id="btn-customize-cancel" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+        <button id="btn-customize-apply" class="btn btn-primary btn-sm" type="button">Apply</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Control Settings Drawer -->
+    <div id="customize-panel" class="customize-panel">
+      <!-- Preset Selector -->
+      <div class="cz-section">
+        <div class="cz-row-head">
+          <span class="cz-label">Preset Kontrol</span>
+          <span id="cz-active-preset" class="cz-value">Default</span>
         </div>
+        <div class="preset-grid">
+          <button class="preset-btn active" type="button" data-preset="default">Default</button>
+          <button class="preset-btn" type="button" data-preset="compact">Compact</button>
+          <button class="preset-btn" type="button" data-preset="comfortable">Comfortable</button>
+          <button class="preset-btn" type="button" data-preset="custom">Custom</button>
+        </div>
+        <div id="preset-confirm" class="reset-confirm hidden">
+          <span>Layout Custom tersimpan akan diganti oleh preset ini. Lanjutkan?</span>
+          <div class="reset-confirm-btns">
+            <button id="btn-preset-yes" class="btn btn-primary btn-sm" type="button">Ganti Preset</button>
+            <button id="btn-preset-no" class="btn btn-ghost btn-sm" type="button">Batal</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Select Control to Resize Individually -->
+      <div class="cz-section">
+        <div class="cz-row-head">
+          <span class="cz-label">Pilih Tombol (Button Size)</span>
+          <span id="cz-btn-size-val" class="cz-value">58px</span>
+        </div>
+        <div class="target-grid">
+          <button class="target-btn active" type="button" data-target="interact">Aksi</button>
+          <button class="target-btn" type="button" data-target="jump">Lompat</button>
+          <button class="target-btn" type="button" data-target="sprint">Lari</button>
+        </div>
+        <input id="slider-btn-size" type="range" min="40" max="86" step="1" value="58" class="range-input" />
+      </div>
+
+      <!-- Joystick Size -->
+      <div class="cz-section">
+        <div class="cz-row-head">
+          <label for="slider-joy-size" class="cz-label">Joystick Size</label>
+          <span id="cz-joy-size-val" class="cz-value">108px</span>
+        </div>
+        <input id="slider-joy-size" type="range" min="84" max="150" step="1" value="108" class="range-input" />
+      </div>
+
+      <!-- Button Opacity -->
+      <div class="cz-section">
+        <div class="cz-row-head">
+          <label for="slider-opacity" class="cz-label">Button Opacity</label>
+          <span id="cz-opacity-val" class="cz-value">85%</span>
+        </div>
+        <input id="slider-opacity" type="range" min="25" max="100" step="1" value="85" class="range-input" />
+      </div>
+
+      <!-- Button Spacing -->
+      <div class="cz-section">
+        <div class="cz-row-head">
+          <label for="slider-spacing" class="cz-label">Button Spacing</label>
+          <span id="cz-spacing-val" class="cz-value">14px</span>
+        </div>
+        <input id="slider-spacing" type="range" min="6" max="36" step="1" value="14" class="range-input" />
+      </div>
+
+      <!-- Sensitivities -->
+      <div class="cz-section cz-grid-2">
+        <div>
+          <div class="cz-row-head">
+            <label for="slider-joy-sens" class="cz-label">Joystick Sens.</label>
+            <span id="cz-joy-sens-val" class="cz-value">1.0x</span>
+          </div>
+          <input id="slider-joy-sens" type="range" min="40" max="200" step="5" value="100" class="range-input" />
+        </div>
+        <div>
+          <div class="cz-row-head">
+            <label for="slider-cam-sens" class="cz-label">Camera Sens.</label>
+            <span id="cz-cam-sens-val" class="cz-value">1.0x</span>
+          </div>
+          <input id="slider-cam-sens" type="range" min="40" max="200" step="5" value="100" class="range-input" />
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="cz-actions">
+        <button id="btn-cz-edit-pos" class="btn btn-secondary btn-sm" type="button">Edit Posisi</button>
+        <button id="btn-cz-preview" class="btn btn-ghost btn-sm" type="button">Preview Controls</button>
+        <button id="btn-cz-reset" class="btn btn-danger btn-sm" type="button">Reset Layout</button>
+        <button id="btn-cz-save" class="btn btn-primary btn-sm" type="button">Save Layout</button>
       </div>
     </div>
   </div>
@@ -165,6 +282,7 @@
       <h2>Jeda</h2>
       <div class="modal-actions">
         <button id="btn-resume" class="btn btn-primary" type="button">Lanjutkan</button>
+        <button id="btn-pause-customize" class="btn btn-secondary" type="button">Customize Controls</button>
         <button id="btn-pause-settings" class="btn btn-secondary" type="button">Settings</button>
         <button id="btn-return-menu" class="btn btn-ghost" type="button">Menu Utama</button>
       </div>
@@ -198,8 +316,12 @@
         <input id="mute-toggle" type="checkbox" class="toggle-input" />
       </div>
 
+      <div class="setting-group">
+        <button id="btn-open-customize" class="btn btn-secondary btn-full" type="button">Customize Controls</button>
+      </div>
+
       <div class="setting-group reset-wrap">
-        <button id="btn-reset-save" class="btn btn-danger" type="button">Hapus Data Simpanan</button>
+        <button id="btn-reset-save" class="btn btn-danger btn-full" type="button">Hapus Data Simpanan</button>
         <div id="reset-confirm" class="reset-confirm hidden">
           <span>Yakin ingin menghapus seluruh progres?</span>
           <div class="reset-confirm-btns">
@@ -225,7 +347,7 @@
         <p>Eksplorasi Sci-Fi 3D berbasis web tanpa proses build, berjalan langsung di GitHub Pages.</p>
         <p>Engine 3D: Three.js (r160 ES Module CDN)</p>
         <p>Aset 3D, Tekstur &amp; Audio: 100% Prosedural (CanvasTexture &amp; Web Audio API)</p>
-        <p>Penyimpanan Progres: Browser localStorage</p>
+        <p>Penyimpanan Progres &amp; Kontrol: Browser localStorage</p>
       </div>
       <div class="modal-actions">
         <button id="btn-close-credits" class="btn btn-primary" type="button">Kembali</button>
